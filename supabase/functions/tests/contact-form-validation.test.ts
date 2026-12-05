@@ -33,11 +33,9 @@ Deno.test("rejects malformed contact details and unknown kinds", () => {
   assertEquals(parse({ kind: "question", name: "X", email: "x@example.se", message: "Hej", page: "//evil.example" }).page, "");
 });
 
-Deno.test("escapes visitor text in the notification e-mail", () => {
-  const body = emailBody(parse({ kind: "question", name: "<script>alert(1)</script>", email: "x@example.se", message: "Hej & tack" }));
-  assertStringIncludes(body.html, "&lt;script&gt;alert(1)&lt;/script&gt;");
-  assertStringIncludes(body.html, "Hej &amp; tack");
-  assertEquals(body.html.includes("<script>"), false);
-  assertStringIncludes(body.subject, "Ny fråga från webbplatsen");
-  assertStringIncludes(body.text, "Meddelande: Hej & tack");
+Deno.test("notification contains only a generic invitation to the inbox", () => {
+  const body = emailBody();
+  assertEquals(body.subject, "Nytt meddelande hos Viriditas");
+  assertStringIncludes(body.text, "Logga in");
+  assertEquals(body.html, `<p>${body.text}</p>`);
 });

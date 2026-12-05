@@ -13,7 +13,7 @@
 //                         (the domain must be verified in Resend)
 
 import { createClient, type SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2.99.1";
-import { emailBody, InputError, parse, type Submission } from "./validation.ts";
+import { emailBody, InputError, parse } from "./validation.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -35,7 +35,7 @@ async function clientKey(req: Request): Promise<string> {
   return Array.from(new Uint8Array(digest)).map((n) => n.toString(16).padStart(2, "0")).join("");
 }
 
-async function notify(supabase: SupabaseClient, id: string, message: Submission): Promise<boolean> {
+async function notify(supabase: SupabaseClient, id: string): Promise<boolean> {
   const apiKey = Deno.env.get("RESEND_API_KEY");
   if (!apiKey) return false;
   let to = Deno.env.get("CONTACT_NOTIFY_EMAIL") || "";
@@ -44,14 +44,13 @@ async function notify(supabase: SupabaseClient, id: string, message: Submission)
     to = (data?.setting_value as string | undefined) || "";
   }
   if (!to) return false;
-  const { subject, text, html } = emailBody(message);
+  const { subject, text, html } = emailBody();
   const response = await fetch("https://api.resend.com/emails", {
     method: "POST",
     headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
     body: JSON.stringify({
       from: Deno.env.get("CONTACT_FROM_EMAIL") || "Viriditas <onboarding@resend.dev>",
       to: [to],
-      reply_to: message.email,
       subject,
       text,
       html,
@@ -100,7 +99,7 @@ Deno.serve(async (req) => {
 
     let notified = false;
     try {
-      notified = await notify(supabase, data.id, message);
+      notified = await notify(supabase, data.id);
     } catch (notifyError) {
       console.error("Notification e-mail failed", notifyError instanceof Error ? notifyError.message : "unknown");
     }
