@@ -71,37 +71,8 @@ export function parse(payload: Record<string, unknown>): Submission {
   };
 }
 
-export const escapeHtml = (value: string) =>
-  value.replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]!);
-
-export function emailBody(message: Submission): { subject: string; text: string; html: string } {
-  const rows: [string, string][] = [
-    ["Namn", message.name],
-    ["E-post", message.email],
-    ["Telefon", message.phone || "–"],
-  ];
-  if (message.kind === "gift_card") {
-    rows.push(
-      ["Presentkortet gäller", message.details.gift],
-      ["Mottagare", message.details.recipient || "–"],
-      ["Leverans", message.details.delivery === "pickup" ? "Hämtas på plats" : "Skickas med e-post"],
-      ["Hälsning", message.details.greeting || "–"],
-    );
-  }
-  if (message.message) rows.push([message.kind === "question" ? "Meddelande" : "Övrigt", message.message]);
-  const subject = message.kind === "gift_card"
-    ? `Presentkortsbeställning från ${message.name}`
-    : `Ny fråga från webbplatsen – ${message.name}`;
-  const intro = message.kind === "gift_card"
-    ? "En besökare vill beställa ett presentkort via webbplatsen."
-    : "En besökare har skickat en fråga via webbplatsen.";
-  const footer = "Svara direkt på det här mejlet för att svara besökaren. Meddelandet finns också under Meddelanden i administrationen.";
-  const text = [intro, "", ...rows.map(([label, value]) => `${label}: ${value}`), "", footer].join("\n");
-  const html = `<div style="font-family:Arial,sans-serif;font-size:15px;line-height:1.5;color:#17271D">
-<p>${escapeHtml(intro)}</p>
-<table cellpadding="6" style="border-collapse:collapse">${rows
-    .map(([label, value]) => `<tr><td style="vertical-align:top;color:#5F6C57;padding-right:16px">${escapeHtml(label)}</td><td style="white-space:pre-wrap">${escapeHtml(value)}</td></tr>`)
-    .join("")}</table>
-<p style="color:#5F6C57">${escapeHtml(footer)}</p></div>`;
-  return { subject, text, html };
+export function emailBody() {
+  const subject = "Nytt meddelande hos Viriditas";
+  const text = "Ett nytt meddelande finns under Meddelanden i Viriditas administration. Logga in för att läsa och svara.";
+  return { subject, text, html: `<p>${text}</p>` };
 }
