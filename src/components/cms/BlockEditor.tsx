@@ -1,6 +1,8 @@
 import { useId, useState } from "react";
 import { Plus, Trash2, GripVertical, ChevronUp, ChevronDown, Type, AlignLeft, Image, Video, MousePointerClick, List, Quote, Minus, HelpCircle } from "lucide-react";
 import type { ContentBlock, BlockType } from "@/types/cms";
+import { createBlock } from "../../../packages/client-cms";
+import { cmsSiteConfig } from "@/lib/cmsSiteConfig";
 import MediaInput from "./MediaInput";
 
 const BLOCK_TYPES: { type: BlockType; label: string; icon: React.ElementType }[] = [
@@ -15,32 +17,14 @@ const BLOCK_TYPES: { type: BlockType; label: string; icon: React.ElementType }[]
   { type: "divider", label: "Avdelare", icon: Minus },
 ];
 
-function generateId() {
-  return Math.random().toString(36).slice(2, 10);
-}
-
-function defaultData(type: BlockType): ContentBlock["data"] {
-  switch (type) {
-    case "heading": return { text: "Ny rubrik", level: 2, showDivider: false };
-    case "paragraph": return { text: "Skriv din text här..." };
-    case "image": return { src: "", alt: "" };
-    case "video": return { src: "" };
-    case "cta_button": return { text: "Boka tid", url: "", variant: "default", trackSource: "", external: true };
-    case "list": return { items: ["Punkt 1", "Punkt 2"] };
-    case "quote": return { text: "", author: "" };
-    case "faq": return { items: [{ question: "Vanlig fråga?", answer: "Svar här..." }] };
-    case "divider": return {};
-    default: return {};
-  }
-}
-
 interface BlockEditorProps {
   blocks: ContentBlock[];
   onChange: (blocks: ContentBlock[]) => void;
 }
 
-function BlockFields({ block, onChange }: { block: ContentBlock; onChange: (data: ContentBlock["data"]) => void }) {
-  const { data } = block;
+function BlockFields({ block, onChange }: { block: ContentBlock; onChange: (data: Record<string, unknown>) => void }) {
+  const data = block.data as Record<string, unknown>;
+  const fieldValue = (key: string) => typeof data[key] === "string" || typeof data[key] === "number" ? data[key] as string | number : "";
   const fieldId = useId();
 
   const field = (label: string, key: string, type: "text" | "textarea" | "number" | "select" | "checkbox" = "text", options?: { value: string; label: string }[]) => {
@@ -50,7 +34,7 @@ function BlockFields({ block, onChange }: { block: ContentBlock; onChange: (data
           <label htmlFor={`${fieldId}-${key}`} className="text-xs text-muted-foreground font-body block mb-1">{label}</label>
           <textarea
             id={`${fieldId}-${key}`}
-            value={data[key] || ""}
+            value={fieldValue(key)}
             onChange={(e) => onChange({ ...data, [key]: e.target.value })}
             className="w-full px-3 py-2 rounded-lg border border-border bg-background text-foreground text-sm font-body resize-y min-h-[80px]"
           />
@@ -77,7 +61,7 @@ function BlockFields({ block, onChange }: { block: ContentBlock; onChange: (data
           <label htmlFor={`${fieldId}-${key}`} className="text-xs text-muted-foreground font-body block mb-1">{label}</label>
           <select
             id={`${fieldId}-${key}`}
-            value={data[key] || ""}
+            value={fieldValue(key)}
             onChange={(e) => onChange({ ...data, [key]: key === "level" ? Number(e.target.value) : e.target.value })}
             className="w-full px-3 py-2 rounded-lg border border-border bg-background text-foreground text-sm font-body"
           >
@@ -95,7 +79,7 @@ function BlockFields({ block, onChange }: { block: ContentBlock; onChange: (data
           <input
             id={`${fieldId}-${key}`}
             type="number"
-            value={data[key] || ""}
+            value={fieldValue(key)}
             onChange={(e) => onChange({ ...data, [key]: Number(e.target.value) })}
             className="w-full px-3 py-2 rounded-lg border border-border bg-background text-foreground text-sm font-body"
           />
@@ -108,7 +92,7 @@ function BlockFields({ block, onChange }: { block: ContentBlock; onChange: (data
         <input
           id={`${fieldId}-${key}`}
           type="text"
-          value={data[key] || ""}
+          value={fieldValue(key)}
           onChange={(e) => onChange({ ...data, [key]: e.target.value })}
           className="w-full px-3 py-2 rounded-lg border border-border bg-background text-foreground text-sm font-body"
         />
@@ -134,7 +118,7 @@ function BlockFields({ block, onChange }: { block: ContentBlock; onChange: (data
     case "image":
       return (
         <div className="space-y-2">
-          <MediaInput value={data.src || ""} onChange={(src) => onChange({ ...data, src })} label="Bild" />
+          <MediaInput value={typeof data.src === "string" ? data.src : ""} onChange={(src) => onChange({ ...data, src })} label="Bild" />
           {field("Alt-text (tillgänglighet)", "alt")}
           {field("Max höjd (px, valfritt)", "maxHeight", "number")}
         </div>
@@ -166,7 +150,7 @@ function BlockFields({ block, onChange }: { block: ContentBlock; onChange: (data
           <label htmlFor={`${fieldId}-items`} className="text-xs text-muted-foreground font-body block">Punkter (en per rad)</label>
           <textarea
             id={`${fieldId}-items`}
-            value={(data.items || []).join("\n")}
+            value={(Array.isArray(data.items) ? data.items : []).join("\n")}
             onChange={(e) => onChange({ ...data, items: e.target.value.split("\n") })}
             className="w-full px-3 py-2 rounded-lg border border-border bg-background text-foreground text-sm font-body resize-y min-h-[80px]"
           />
@@ -249,7 +233,7 @@ export default function BlockEditor({ blocks, onChange }: BlockEditorProps) {
   const [showAddMenu, setShowAddMenu] = useState<number | null>(null);
 
   const addBlock = (type: BlockType, index: number) => {
-    const newBlock: ContentBlock = { id: generateId(), type, data: defaultData(type) };
+    const newBlock = createBlock(type, cmsSiteConfig);
     const updated = [...blocks];
     updated.splice(index, 0, newBlock);
     onChange(updated);
@@ -268,9 +252,10 @@ export default function BlockEditor({ blocks, onChange }: BlockEditorProps) {
     onChange(updated);
   };
 
-  const updateBlockData = (index: number, data: ContentBlock["data"]) => {
+  const updateBlockData = (index: number, data: Record<string, unknown>) => {
     const updated = [...blocks];
-    updated[index] = { ...updated[index], data };
+    // A form draft may be incomplete; the shared contract checks it on save.
+    updated[index] = { ...updated[index], data } as ContentBlock;
     onChange(updated);
   };
 

@@ -92,3 +92,7 @@ Frontend och backend publiceras var för sig. En push till GitHub uppdaterar int
 6. **Kontroll.** Logga in på `/admin`, spara en text och ladda om, dölj och visa ett omdöme, hämta omdömen och priser, och gå igenom webbplatsen.
 
 Domän, hostingkonto och Bokadirekt-konto överlåts separat från webbplatsens adminlösenord.
+
+## Återanvändbar CMS-kärna
+
+Sidredigeraren använder nu `packages/client-cms` för block, sidvalidering och API-kontrakt. Aurora kan exportera en kundneutral startmall med `npm run cms:export -- /absolut/sökväg/till/en/tom/mapp`. Exporten innehåller inga kundtexter, bilder, gamla projektadresser eller inloggningar. Se [återbruk och verifiering](docs/reusable-client-cms.md).

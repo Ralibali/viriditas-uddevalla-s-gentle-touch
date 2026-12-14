@@ -5,7 +5,10 @@ import BlockEditor from "./BlockEditor";
 import { PageBlocks } from "./BlockRenderer";
 import { useUpsertPage } from "@/hooks/useSitePages";
 import { toast } from "sonner";
-import { headingLevel, pageSlug, safeContentUrl, validPageSlug } from "@/lib/cmsContentSafety";
+import { headingLevel, pageSlug } from "@/lib/cmsContentSafety";
+
+import { validatePageDraft } from "../../../packages/client-cms";
+import { cmsSiteConfig } from "@/lib/cmsSiteConfig";
 
 interface PageEditorProps {
   page: Partial<SitePage> | null; // null = new page
@@ -21,7 +24,7 @@ export default function PageEditor({ page, onBack, onDirtyChange }: PageEditorPr
   const [metaDesc, setMetaDesc] = useState(page?.meta_description || "");
   const [blocks, setBlocks] = useState<ContentBlock[]>(page?.content || []);
   const [isPublished, setIsPublished] = useState(page?.is_published ?? false);
-  const [showInNav, setShowInNav] = useState(page?.show_in_nav ?? true);
+  const [showInNav, setShowInNav] = useState(page?.show_in_nav ?? cmsSiteConfig.newPageInNav);
   const [navLabel, setNavLabel] = useState(page?.nav_label || "");
   const [navOrder, setNavOrder] = useState(page?.nav_order ?? 0);
   const [showPreview, setShowPreview] = useState(false);
@@ -31,7 +34,7 @@ export default function PageEditor({ page, onBack, onDirtyChange }: PageEditorPr
   const dirty = JSON.stringify({ title, slug, metaDesc, blocks, isPublished, showInNav, navLabel, navOrder }) !== JSON.stringify({
     title: page?.title || "", slug: page?.slug || "", metaDesc: page?.meta_description || "",
     blocks: page?.content || [], isPublished: page?.is_published ?? false,
-    showInNav: page?.show_in_nav ?? true, navLabel: page?.nav_label || "", navOrder: page?.nav_order ?? 0,
+    showInNav: page?.show_in_nav ?? cmsSiteConfig.newPageInNav, navLabel: page?.nav_label || "", navOrder: page?.nav_order ?? 0,
   });
 
   useEffect(() => { onDirtyChange?.(dirty); }, [dirty, onDirtyChange]);
@@ -49,38 +52,20 @@ export default function PageEditor({ page, onBack, onDirtyChange }: PageEditorPr
   };
 
   const handleSave = () => {
-    if (!title.trim() || !slug.trim()) {
-      toast.error("Titel och slug krävs");
-      return;
-    }
-    if (!validPageSlug(slug.trim())) {
-      toast.error("URL:en får innehålla små bokstäver, siffror och enkla bindestreck, högst 100 tecken.");
-      return;
-    }
-    const unsafeLink = blocks.some(({ type, data }) => {
-      const value = type === "cta_button" ? data.url : type === "image" || type === "video" ? data.src : "";
-      return value && !safeContentUrl(value, type === "image" || type === "video");
-    });
-    if (unsafeLink) {
-      toast.error("Kontrollera länkarna: använd https://, en lokal sökväg eller en e-post-/telefonlänk för knappar.");
-      return;
-    }
-    if (isPublished && blocks.filter((block) => block.type === "heading" && headingLevel(block.data.level) === 1).length > 1) {
-      toast.error("Använd en huvudrubrik (H1) per sida. Övriga rubriker ska vara H2 eller H3.");
+    let payload;
+    try {
+      payload = validatePageDraft({
+        ...(page?.id ? { id: page.id } : {}), title, slug,
+        meta_description: metaDesc || null, content: blocks,
+        is_published: isPublished, show_in_nav: showInNav,
+        nav_label: navLabel || null, nav_order: navOrder,
+      });
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Kontrollera sidans innehåll.");
       return;
     }
     upsert.mutate(
-      {
-        ...(page?.id ? { id: page.id } : {}),
-        title: title.trim(),
-        slug: slug.trim(),
-        meta_description: metaDesc || null,
-        content: blocks,
-        is_published: isPublished,
-        show_in_nav: showInNav,
-        nav_label: navLabel || null,
-        nav_order: navOrder,
-      },
+      payload,
       {
         onSuccess: () => {
           toast.success("Sidan sparad!");
@@ -159,7 +144,7 @@ export default function PageEditor({ page, onBack, onDirtyChange }: PageEditorPr
               <div>
                 <label htmlFor={`${fieldId}-slug`} className="text-xs text-muted-foreground font-body block mb-1">Slug (URL)</label>
                 <div className="flex items-center gap-1">
-                  <span className="text-xs text-muted-foreground">/p/</span>
+                  <span className="text-xs text-muted-foreground">{cmsSiteConfig.pagePathPrefix}</span>
                   <input
                     id={`${fieldId}-slug`}
                     value={slug}
@@ -170,7 +155,7 @@ export default function PageEditor({ page, onBack, onDirtyChange }: PageEditorPr
                     placeholder="sidans-url"
                   />
                 </div>
-                <p id={`${fieldId}-slug-help`} className="text-xs text-muted-foreground mt-1">Små bokstäver, siffror och bindestreck. Sidans adress blir /p/{slug || "sidans-url"}.</p>
+                <p id={`${fieldId}-slug-help`} className="text-xs text-muted-foreground mt-1">Små bokstäver, siffror och bindestreck. Sidans adress blir {cmsSiteConfig.pagePathPrefix}{slug || "sidans-url"}.</p>
               </div>
 
               <div>

@@ -1,6 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import { cmsAdminCall } from "@/lib/cmsAdmin";
+import { cmsPages } from "@/lib/cmsAdmin";
 import type { SitePage, ContentBlock } from "@/types/cms";
 
 export function useSitePages({ admin = false }: { admin?: boolean } = {}) {
@@ -8,8 +8,7 @@ export function useSitePages({ admin = false }: { admin?: boolean } = {}) {
     queryKey: [admin ? "cms-admin-pages" : "site-pages"],
     queryFn: async () => {
       if (admin) {
-        const data = await cmsAdminCall<SitePage[]>("list_pages");
-        return data.map(parsePage);
+        return cmsPages.list();
       }
       // Public: only published pages
       const { data, error } = await supabase
@@ -47,11 +46,7 @@ export function useUpsertPage() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (page: Partial<SitePage> & { slug: string; title: string }) => {
-      const payload = {
-        ...page,
-        content: JSON.stringify(page.content || []),
-      };
-      await cmsAdminCall("upsert_page", payload);
+      return cmsPages.save(page);
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["site-pages"] });
@@ -65,7 +60,7 @@ export function useDeletePage() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (id: string) => {
-      await cmsAdminCall("delete_page", { id });
+      await cmsPages.remove(id);
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["site-pages"] });

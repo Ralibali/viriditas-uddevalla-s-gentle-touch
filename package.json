@@ -11,10 +11,11 @@
     "build:dev": "vite build --mode development",
     "preview": "vite preview",
     "lint": "eslint .",
-    "typecheck": "tsc --noEmit -p tsconfig.app.json",
+    "typecheck": "tsc --noEmit -p tsconfig.app.json && tsc --noEmit -p tsconfig.client-cms.json",
     "test": "vitest run",
     "test:watch": "vitest",
-    "test:db": "node scripts/test-database.mjs"
+    "test:db": "node scripts/test-database.mjs",
+    "cms:export": "node scripts/export-client-cms.mjs"
   },
   "dependencies": {
     "@hookform/resolvers": "^3.10.0",
