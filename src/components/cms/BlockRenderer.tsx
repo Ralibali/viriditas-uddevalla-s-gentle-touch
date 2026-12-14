@@ -1,3 +1,4 @@
+import { cmsSiteConfig } from "@/lib/cmsSiteConfig";
 import { motion, useReducedMotion } from "framer-motion";
 import { Calendar } from "lucide-react";
 import type { ContentBlock } from "@/types/cms";
@@ -70,7 +71,7 @@ export function BlockRenderer({ block }: { block: ContentBlock }) {
         <motion.div initial="hidden" whileInView="visible" viewport={{ once: true }} variants={variants}>
           <video
             controls playsInline preload="metadata"
-            aria-label={data.alt || "Video från Viriditas"}
+            aria-label={data.alt || cmsSiteConfig.defaultVideoLabel}
             className="rounded-3xl shadow-lg w-full object-cover"
             style={data.maxHeight ? { maxHeight: data.maxHeight } : {}}
           >
@@ -95,7 +96,7 @@ export function BlockRenderer({ block }: { block: ContentBlock }) {
                 : "bg-primary text-primary-foreground shadow-primary/20 hover:shadow-xl hover:shadow-primary/30"
             }`}
           >
-            {data.text || "Boka tid"} <Calendar className="w-5 h-5" />
+            {data.text || cmsSiteConfig.defaultCtaLabel} <Calendar className="w-5 h-5" />
           </motion.a>
         </motion.div>
       );

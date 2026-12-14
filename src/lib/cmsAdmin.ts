@@ -1,3 +1,4 @@
+import { createCmsPages } from "../../packages/client-cms";
 import { supabase } from "@/integrations/supabase/client";
 
 export function clearLegacyAdminLogin() {
@@ -61,3 +62,6 @@ async function invokeFunction<T>(name: string, body: Record<string, unknown>, to
   if (data?.error) throw new Error(String(data.error));
   return data as T;
 }
+
+// The reusable page contract uses the existing server-verified session transport.
+export const cmsPages = createCmsPages((action, payload) => cmsAdminCall(action, payload));
